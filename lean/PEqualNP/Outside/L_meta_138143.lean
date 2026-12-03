@@ -183,7 +183,9 @@ private theorem capacity (m : Mask) (f : Row → Fin 3 → Bool) (inj : Function
     ⟨f x.val, preserve x.val x.property⟩
   exact Fintype.card_le_of_injective embed (fun _ _ h => Subtype.ext (inj (congrArg Subtype.val h)))
 
-private def small1 (m : Mask) : Bool := (1449127388201033459488904089704595455 : Nat).testBit m.toNat
+private def clearLowest (n : Nat) : Nat := n &&& (n - 1)
+
+private def small1 (m : Mask) : Bool := clearLowest (clearLowest (clearLowest (clearLowest m.toNat))) == 0
 private theorem enough1 : ∀ m : Mask, Fintype.card {a : Row // readBit m a = true} ≤ 4 → small1 m = true := by decide +kernel
 private def group1 (l0 r0 : Mask) (b0 : Bool) : Mask := (may l0 r0 b0)
 private theorem necessary1 (L R : Fin 3 → Mask) (inj : ∀ d, Function.Injective (code L R d))
@@ -199,7 +201,7 @@ private theorem necessary1 (L R : Fin 3 → Mask) (inj : ∀ d, Function.Injecti
   change readBit (may (L 0) (R 0) b0) a = true at ha
   exact may_label (L 0) (R 0) a b0 ha
 
-private def small2 (m : Mask) : Bool := (79229376586725831460974434175 : Nat).testBit m.toNat
+private def small2 (m : Mask) : Bool := clearLowest (clearLowest m.toNat) == 0
 private theorem enough2 : ∀ m : Mask, Fintype.card {a : Row // readBit m a = true} ≤ 2 → small2 m = true := by decide +kernel
 private def group2 (l0 r0 l1 r1 : Mask) (b0 b1 : Bool) : Mask := (may l0 r0 b0) &&& (may l1 r1 b1)
 private theorem necessary2 (L R : Fin 3 → Mask) (inj : ∀ d, Function.Injective (code L R d))
@@ -215,7 +217,7 @@ private theorem necessary2 (L R : Fin 3 → Mask) (inj : ∀ d, Function.Injecti
   simp only [group2, read_and, Bool.and_eq_true] at ha
   exact ⟨may_label (L 0) (R 0) a b0 ha.1, may_label (L 1) (R 1) a b1 ha.2⟩
 
-private def small3 (m : Mask) : Bool := (18446744078004584727 : Nat).testBit m.toNat
+private def small3 (m : Mask) : Bool := clearLowest m.toNat == 0
 private theorem enough3 : ∀ m : Mask, Fintype.card {a : Row // readBit m a = true} ≤ 1 → small3 m = true := by decide +kernel
 private def group3 (l0 r0 l1 r1 l2 r2 : Mask) (b0 b1 b2 : Bool) : Mask := (may l0 r0 b0) &&& (may l1 r1 b1) &&& (may l2 r2 b2)
 private theorem necessary3 (L R : Fin 3 → Mask) (inj : ∀ d, Function.Injective (code L R d))
