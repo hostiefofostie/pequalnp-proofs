@@ -1223,34 +1223,38 @@ theorem tileMul (s : Nat) (f : Nat→Nat) (n w : Nat) :
     rw [ih]
 def grid (s : Nat) := tile s (fun _ => 1) 64
 def clip (w : Nat) := w &&& full
-def rows (w : Nat) := grid 128 * clip w
-def diagonal (w : Nat) := (grid 127 * clip w) &&& grid 128
+def rowGrid : Nat := 0x40000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001000000000000000040000000000000001
+def diagonalGrid : Nat := 0x8000000000000000400000000000000020000000000000001000000000000000080000000000000004000000000000000200000000000000010000000000000000800000000000000040000000000000002000000000000000100000000000000008000000000000000400000000000000020000000000000001000000000000000080000000000000004000000000000000200000000000000010000000000000000800000000000000040000000000000002000000000000000100000000000000008000000000000000400000000000000020000000000000001000000000000000080000000000000004000000000000000200000000000000010000000000000000800000000000000040000000000000002000000000000000100000000000000008000000000000000400000000000000020000000000000001000000000000000080000000000000004000000000000000200000000000000010000000000000000800000000000000040000000000000002000000000000000100000000000000008000000000000000400000000000000020000000000000001000000000000000080000000000000004000000000000000200000000000000010000000000000000800000000000000040000000000000002000000000000000100000000000000008000000000000000400000000000000020000000000000001
+theorem rowGrid_eq : rowGrid = grid 66 := by decide +kernel
+theorem diagonalGrid_eq : diagonalGrid = grid 65 := by decide +kernel
+def rows (w : Nat) := rowGrid * clip w
+def diagonal (w : Nat) := (diagonalGrid * clip w) &&& rowGrid
 def cols (w : Nat) := diagonal w * full
 private theorem clipBound (w : Nat) : clip w < 2^64 := Nat.and_lt_two_pow w (by decide)
 private theorem clipBit (w r : Nat) (hr : r<64) : (clip w).testBit r = w.testBit r := by
   have f : full.testBit r = true := by rw [show full=2^64-1 by decide,Nat.testBit_two_pow_sub_one];simp [hr]
   simp [clip,Nat.testBit_and,f]
-theorem diagonal_eq (w : Nat) : diagonal w = tile 128 (fun q=> if (clip w).testBit q then 1 else 0) 64 := by
+theorem diagonal_eq (w : Nat) : diagonal w = tile 66 (fun q=> if (clip w).testBit q then 1 else 0) 64 := by
   apply Nat.eq_of_testBit_eq
   intro j
-  let q:=j/128
-  let p:=j % 128
-  have hp : p<128 := Nat.mod_lt _ (by decide)
-  have pos : 128*q+p=j := by dsimp [q,p];omega
-  simp only [diagonal,grid,tileMul,Nat.one_mul,Nat.testBit_and]
-  rw [←pos,tileBit 128 (fun _=>1) (by intro; decide) 64 q p hp,
-    tileBit 128 (fun t => if (clip w).testBit t then 1 else 0) (by intro t;split <;> decide) 64 q p hp]
+  let q:=j/66
+  let p:=j % 66
+  have hp : p<66 := Nat.mod_lt _ (by decide)
+  have pos : 66*q+p=j := by dsimp [q,p];omega
+  simp only [diagonal,diagonalGrid_eq,rowGrid_eq,grid,tileMul,Nat.one_mul,Nat.testBit_and]
+  rw [←pos,tileBit 66 (fun _=>1) (by intro; decide) 64 q p hp,
+    tileBit 66 (fun t => if (clip w).testBit t then 1 else 0) (by intro t;split <;> decide) 64 q p hp]
   by_cases hq : q<64
   · by_cases z : p=0
     · rw [z]
-      have align : 128*q+0 = 127*q+q := by omega
-      rw [align,tileBit 127 (fun _=>clip w) (by intro; exact lt_trans (clipBound w) (by decide)) 64 q q (by omega)]
+      have align : 66*q+0 = 65*q+q := by omega
+      rw [align,tileBit 65 (fun _=>clip w) (by intro; exact lt_trans (clipBound w) (by decide)) 64 q q (by omega)]
       cases h : (clip w).testBit q <;> simp [hq,h]
     · have one : (1 : Nat).testBit p = false := Nat.testBit_lt_two_pow (Nat.one_lt_two_pow (by omega))
       cases h : (clip w).testBit q <;> simp [hq,h,one]
   · simp [hq]
-theorem rows_eq (w : Nat) : rows w = tile 128 (fun _=>clip w) 64 := by simp [rows,grid,tileMul]
-theorem cols_eq (w : Nat) : cols w = tile 128 (fun q=> if (clip w).testBit q then full else 0) 64 := by
+theorem rows_eq (w : Nat) : rows w = tile 66 (fun _=>clip w) 64 := by simp [rows,rowGrid_eq,grid,tileMul]
+theorem cols_eq (w : Nat) : cols w = tile 66 (fun q=> if (clip w).testBit q then full else 0) 64 := by
   rw [cols,diagonal_eq,tileMul]
   congr 1
   funext q
@@ -1258,18 +1262,19 @@ theorem cols_eq (w : Nat) : cols w = tile 128 (fun q=> if (clip w).testBit q the
 end MorningSuffix.Matrix
 namespace MorningSuffix.Matrix
 open SixInputPrefix
-def sparseTarget := rows target &&& cols (full ^^^ target)
+def sparseTarget : Nat := 0xbbcdbbcdffcd898900000000000000000000000000000000000000000000000000bbcdbbcdffcd89890000000000000000000000000000000000000000000000000000000000000000002ef36ef37ff362624bbcdbbcdffcd89890000000000000000000000000000000002ef36ef37ff362624000000000000000000000000000000000bbcdbbcdffcd898900000000000000000000000000000000000000000000000000bbcdbbcdffcd89890000000000000000000000000000000000000000000000000000000000000000002ef36ef37ff362624bbcdbbcdffcd89890000000000000000000000000000000002ef36ef37ff36262400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002ef36ef37ff362624bbcdbbcdffcd89890000000000000000000000000000000002ef36ef37ff362624000000000000000000000000000000000bbcdbbcdffcd89892ef36ef37ff362624bbcdbbcdffcd898900000000000000000bbcdbbcdffcd89892ef36ef37ff362624000000000000000000000000000000000bbcdbbcdffcd89892ef36ef37ff362624bbcdbbcdffcd898900000000000000000bbcdbbcdffcd89892ef36ef37ff3626240000000000000000
+theorem sparseTarget_eq : sparseTarget = (rows target &&& cols (full ^^^ target)) := by decide +kernel
 def bad (mono : Bool) : List Nat → Nat
   | [] => 0
   | w::ws => failureMask mono (rows w) (cols w) ||| bad mono ws
 def cuts (mono : Bool) (ws : List Nat) : Bool := (sparseTarget &&& bad mono ws) != sparseTarget
-private theorem rbit (w q p : Nat) (hq : q<64) (hp : p<128) :
-    (rows w).testBit (128*q+p) = (clip w).testBit p := by
-  rw [rows_eq,tileBit 128 (fun _=>clip w) (by intro;exact lt_trans (clipBound _) (by decide)) 64 q p hp]
+private theorem rbit (w q p : Nat) (hq : q<64) (hp : p<66) :
+    (rows w).testBit (66*q+p) = (clip w).testBit p := by
+  rw [rows_eq,tileBit 66 (fun _=>clip w) (by intro;exact lt_trans (clipBound _) (by decide)) 64 q p hp]
   simp [hq]
 private theorem cbit (w q p : Nat) (hq : q<64) (hp : p<64) :
-    (cols w).testBit (128*q+p) = w.testBit q := by
-  rw [cols_eq,tileBit 128 (fun t=>if (clip w).testBit t then full else 0) (by intro;split <;> decide) 64 q p (by omega),clipBit _ _ hq]
+    (cols w).testBit (66*q+p) = w.testBit q := by
+  rw [cols_eq,tileBit 66 (fun t=>if (clip w).testBit t then full else 0) (by intro;split <;> decide) 64 q p (by omega),clipBit _ _ hq]
   have f : full.testBit p = true := by rw [show full=2^64-1 by decide,Nat.testBit_two_pow_sub_one];simp [hp]
   cases h : w.testBit q <;> simp [hq,h,f]
 theorem witness {mono : Bool} {ws : List Nat} (ok : cuts mono ws = true) :
@@ -1282,14 +1287,14 @@ theorem witness {mono : Bool} {ws : List Nat} (ok : cuts mono ws = true) :
   rw [Nat.testBit_and] at hj
   have h : sparseTarget.testBit j=true ∧ (bad mono ws).testBit j=false := by
     cases h1 : sparseTarget.testBit j <;> cases h2 : (bad mono ws).testBit j <;> simp_all
-  let q:=j/128
-  let p:=j % 128
-  have hp0 : p<128 := Nat.mod_lt _ (by decide)
-  have eq : 128*q+p=j := by dsimp [q,p];omega
+  let q:=j/66
+  let p:=j % 66
+  have hp0 : p<66 := Nat.mod_lt _ (by decide)
+  have eq : 66*q+p=j := by dsimp [q,p];omega
   have hit := h.1
-  rw [←eq,sparseTarget,Nat.testBit_and,Bool.and_eq_true_iff] at hit
+  rw [←eq,sparseTarget_eq,Nat.testBit_and,Bool.and_eq_true_iff] at hit
   have raw := hit.1
-  rw [rows_eq,tileBit 128 _ (by intro; exact lt_trans (clipBound _) (by decide)) 64 q p hp0,Bool.and_eq_true_iff,decide_eq_true_eq] at raw
+  rw [rows_eq,tileBit 66 _ (by intro; exact lt_trans (clipBound _) (by decide)) 64 q p hp0,Bool.and_eq_true_iff,decide_eq_true_eq] at raw
   have hq := raw.1
   have hp : p<64 := by
     by_contra! ge
@@ -1354,12 +1359,13 @@ theorem collapse_witness {stride n x j : Nat} (hit : (collapse stride n x).testB
     · obtain ⟨q,hq,yes⟩ := ih h
       refine ⟨q+2^n,by rw [Nat.pow_succ];omega,?_⟩
       simpa [Nat.mul_add,Nat.add_comm,Nat.add_left_comm,Nat.add_assoc] using yes
-def pairTargets := rows full &&& (rows target ^^^ cols target)
+def pairTargets : Nat := 0x110c910c800c9d9d8bbcdbbcdffcd8989110c910c800c9d9d84432443200327676110c910c800c9d9d8bbcdbbcdffcd8989110c910c800c9d9d84432443200327676110c910c800c9d9d844324432003276762ef36ef37ff362624bbcdbbcdffcd8989110c910c800c9d9d844324432003276762ef36ef37ff3626244432443200327676110c910c800c9d9d8bbcdbbcdffcd8989110c910c800c9d9d84432443200327676110c910c800c9d9d8bbcdbbcdffcd8989110c910c800c9d9d84432443200327676110c910c800c9d9d844324432003276762ef36ef37ff362624bbcdbbcdffcd8989110c910c800c9d9d844324432003276762ef36ef37ff3626244432443200327676110c910c800c9d9d84432443200327676110c910c800c9d9d84432443200327676110c910c800c9d9d84432443200327676110c910c800c9d9d84432443200327676110c910c800c9d9d844324432003276762ef36ef37ff362624bbcdbbcdffcd8989110c910c800c9d9d844324432003276762ef36ef37ff3626244432443200327676110c910c800c9d9d8bbcdbbcdffcd89892ef36ef37ff362624bbcdbbcdffcd8989110c910c800c9d9d8bbcdbbcdffcd89892ef36ef37ff3626244432443200327676110c910c800c9d9d8bbcdbbcdffcd89892ef36ef37ff362624bbcdbbcdffcd8989110c910c800c9d9d8bbcdbbcdffcd89892ef36ef37ff3626244432443200327676
+theorem pairTargets_eq : pairTargets = (rows full &&& (rows target ^^^ cols target)) := by decide +kernel
 def difTable (ws : List Nat) := ws.map (fun w => (w,rows w ^^^ cols w))
 def except (i : Nat) (ds : List (Nat × Nat)) : Nat :=
   ds.foldr (fun p acc => if p.1 = i then acc else p.2 ||| acc) 0
 def sensitive (ds : List (Nat × Nat)) (i : Nat) :=
-  collapse 128 6 (pairTargets ^^^ (pairTargets &&& except i ds)) &&& full
+  collapse 66 6 (pairTargets ^^^ (pairTargets &&& except i ds)) &&& full
 private theorem inExcept {w i p val : Nat} {ds : List (Nat × Nat)} (mem : (w,val) ∈ ds)
     (ne : w ≠ i) (h : val.testBit p=true) : (except i ds).testBit p=true := by
   induction ds with
@@ -1379,25 +1385,25 @@ theorem sens_sound {w r : Nat} {ws : List Nat}
     simp
   have hr := (dom r).mp hit.2
   change q<64 at hq
-  have atBit (v : Nat) : (rows v).testBit (128*q+r)=v.testBit r ∧ (cols v).testBit (128*q+r)=v.testBit q := by
+  have atBit (v : Nat) : (rows v).testBit (66*q+r)=v.testBit r ∧ (cols v).testBit (66*q+r)=v.testBit q := by
     have bound (n : Nat) : clip n < 2^64 := Nat.and_lt_two_pow _ (by decide)
     constructor
-    · rw [rows_eq,tileBit 128 _ (by intro;exact lt_trans (bound _) (by decide)) 64 q r (by omega)]
+    · rw [rows_eq,tileBit 66 _ (by intro;exact lt_trans (bound _) (by decide)) 64 q r (by omega)]
       simp [hq,clip,Nat.testBit_and,hit.2]
-    · rw [cols_eq,tileBit 128 _ (by intro;split <;> decide) 64 q r (by omega)]
+    · rw [cols_eq,tileBit 66 _ (by intro;split <;> decide) 64 q r (by omega)]
       cases e : v.testBit q <;> simp [hq,clip,Nat.testBit_and,e,(dom q).mpr hq,hit.2]
-  have good : pairTargets.testBit (128*q+r) = true ∧ (except w (difTable ws)).testBit (128*q+r) = false := by
+  have good : pairTargets.testBit (66*q+r) = true ∧ (except w (difTable ws)).testBit (66*q+r) = false := by
     rw [Nat.testBit_xor,Nat.testBit_and] at yes
-    cases a : pairTargets.testBit (128*q+r) <;> cases b : (except w (difTable ws)).testBit (128*q+r) <;> simp_all
+    cases a : pairTargets.testBit (66*q+r) <;> cases b : (except w (difTable ws)).testBit (66*q+r) <;> simp_all
   have yesPair := good.1
-  simp only [pairTargets,Nat.testBit_and,Nat.testBit_xor,(atBit full).1,(atBit target).1,(atBit target).2,hit.2,Bool.true_and] at yesPair
+  simp only [pairTargets_eq,Nat.testBit_and,Nat.testBit_xor,(atBit full).1,(atBit target).1,(atBit target).2,hit.2,Bool.true_and] at yesPair
   refine ⟨hit.2,q,(dom q).mpr hq,?_,?_⟩
   · intro eq; simp [eq] at yesPair
   · intro v hv ne
     have inside : (v,rows v ^^^ cols v)∈difTable ws :=
       List.mem_map.mpr ⟨v,List.mem_toFinset.mp hv,rfl⟩
     by_contra diff
-    have d : (rows v ^^^ cols v).testBit (128*q+r) = true := by
+    have d : (rows v ^^^ cols v).testBit (66*q+r) = true := by
       rw [Nat.testBit_xor,(atBit v).1,(atBit v).2]
       cases a : v.testBit r <;> cases b : v.testBit q <;> simp_all
     have falseBit := inExcept inside ne d
